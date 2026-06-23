@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DuYiDu · Chinese Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens ── */
+  :root {
+    --ink:        #1a1a1a;
+    --ink-2:      #444;
+    --ink-3:      #888;
+    --paper:      #f9f7f2;
+    --paper-2:    #f0ece3;
+    --paper-3:    #e6e0d4;
+    --red:        #c0392b;
+    --red-soft:   #f5e8e6;
+    --gold:       #b8860b;
+    --gold-soft:  #fdf5dc;
+    --pine:       #2e6b4f;
+    --pine-soft:  #e8f3ed;
+    --border:     #ddd8ce;
+    --radius:     8px;
+    --shadow:     0 2px 12px rgba(0,0,0,0.08);
+    --font-sans:  'Inter', 'Noto Sans SC', sans-serif;
+    --font-serif: 'Noto Serif SC', serif;
+  }
+
+  /* ── Reset ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+
+  .logo {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--paper);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .logo span {
+    color: var(--red);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  /* Selects */
+  select {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    color: var(--paper);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    padding: 6px 28px 6px 10px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23f9f7f2' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    transition: background 0.15s, border-color 0.15s;
+    min-width: 130px;
+  }
+  select:hover { background-color: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.4); }
+  select:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+  select option { background: #1a1a1a; color: #f9f7f2; }
+
+  /* Difficulty pills */
+  .diff-group {
+    display: flex;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .diff-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.6);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 6px 13px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  .diff-btn + .diff-btn { border-left: 1px solid rgba(255,255,255,0.15); }
+  .diff-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+  .diff-btn.active { color: #fff; }
+  .diff-btn[data-diff="easy"].active    { background: var(--pine); }
+  .diff-btn[data-diff="medium"].active  { background: var(--gold); }
+  .diff-btn[data-diff="hard"].active    { background: var(--red); }
+
+  /* Icon buttons */
+  .icon-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    color: var(--paper);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 6px 11px;
+    transition: background 0.15s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .icon-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .icon-btn:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4); }
+  .icon-btn.active { background: var(--red); border-color: var(--red); }
+  .icon-btn:focus { outline: 2px solid var(--red); outline-offset: 1px; }
+
+  .spacer { flex: 1; }
+
+  /* ── Main ── */
+  main {
+    flex: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 36px 24px 80px;
+  }
+
+  /* Article meta */
+  .article-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .meta-tag {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+  .meta-subject { background: var(--paper-3); color: var(--ink-2); }
+  .meta-topic   { background: var(--paper-2); color: var(--ink-3); }
+  .meta-easy    { background: var(--pine-soft); color: var(--pine); }
+  .meta-medium  { background: var(--gold-soft); color: var(--gold); }
+  .meta-hard    { background: var(--red-soft); color: var(--red); }
+  .meta-count   { font-size: 0.73rem; color: var(--ink-3); margin-left: auto; }
+
+  /* Article title */
+  .article-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    margin-bottom: 28px;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 18px;
+  }
+
+  /* ── Chinese text area ── */
+  .article-body {
+    line-height: 1;
+  }
+
+  /* Pinyin mode: characters displayed with ruby above */
+  .char-group {
+    display: inline-block;
+    text-align: center;
+    margin: 0 1px;
+    vertical-align: bottom;
+    line-height: 1;
+  }
+  .char-group ruby {
+    display: inline-flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    text-align: center;
+    ruby-align: center;
+  }
+  .char-group rt {
+    display: block;
+    font-size: 0.82em;
+    color: var(--red);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    visibility: visible;
+    line-height: 1.05;
+  }
+  .char-group .zh {
+    font-family: var(--font-serif);
+    font-size: 1.65rem;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  /* Pinyin hidden */
+  body.pinyin-off rt { visibility: hidden !important; }
+
+  /* Paragraph spacing */
+  .article-para {
+    margin-bottom: 2.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    row-gap: 22px;
+  }
+
+  /* ── Loading / empty ── */
+  .loading-state {
+    text-align: center;
+    padding: 80px 0;
+    color: var(--ink-3);
+  }
+  .loading-state .spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Keyboard hint ── */
+  .kbd-hint {
+    display: inline-block;
+    background: var(--paper-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-family: monospace;
+    padding: 1px 5px;
+    color: var(--ink-3);
+    margin-left: 4px;
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    header { height: auto; padding: 10px 14px; flex-wrap: wrap; gap: 10px; }
+    .controls { gap: 7px; }
+    select { min-width: 110px; font-size: 0.78rem; }
+    .article-title { font-size: 1.5rem; }
+    .char-group .zh { font-size: 1.35rem; }
+    main { padding: 24px 16px 60px; }
+  }
+</style>
+</head>
+<body class="pinyin-on">
+
+<header>
+  <div class="logo">DuYiDu <span>·</span></div>
+
+  <div class="controls">
+    <!-- Subject selector -->
+    <select id="subjectSelect" aria-label="Article subject">
+      <option value="random">🎲 Random Subject</option>
+    </select>
+
+    <!-- Difficulty -->
+    <div class="diff-group" role="group" aria-label="Difficulty">
+      <button class="diff-btn active" data-diff="easy">Easy</button>
+      <button class="diff-btn" data-diff="medium">Medium</button>
+      <button class="diff-btn" data-diff="hard">Hard</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <!-- Pinyin toggle -->
+    <button class="icon-btn active" id="pinyinBtn" title="Toggle pinyin (P)" aria-pressed="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M3 4h10M3 8h7M3 12h5" stroke-linecap="round"/>
+      </svg>
+      Pinyin <span class="kbd-hint">P</span>
+    </button>
+
+    <!-- Refresh -->
+    <button class="icon-btn" id="refreshBtn" title="Fetch new article">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M13.5 8A5.5 5.5 0 1 1 8 2.5c1.8 0 3.4.87 4.4 2.2" stroke-linecap="round"/>
+        <path d="M13.5 2.5v2.2H11.3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      New Article
+    </button>
+  </div>
+</header>
+
+<main id="mainContent">
+  <div class="loading-state" id="loadingState">
+    <div class="spinner"></div>
+    <div>Loading article…</div>
+  </div>
+</main>
+
+<footer>
+  DuYiDu — Chinese Reading Practice &nbsp;·&nbsp; Press <span class="kbd-hint">P</span> to toggle pinyin &nbsp;·&nbsp; <span class="kbd-hint">R</span> for new article
+</footer>
+
+<script src="articles.js"></script>
+<script src="stem.js"></script>
+<script src="health.js"></script>
+<script src="culture.js"></script>
+<script src="art.js"></script>
+<script src="animals.js"></script>
+<script>
+// ─── Combine all articles from all files ──────────────────
+const ALL_ARTICLES = [
+  ...(typeof ARTICLES !== 'undefined' ? ARTICLES : []),
+  ...(typeof STEM_ARTICLES !== 'undefined' ? STEM_ARTICLES : []),
+  ...(typeof HEALTH_ARTICLES !== 'undefined' ? HEALTH_ARTICLES : []),
+  ...(typeof CULTURE_ARTICLES !== 'undefined' ? CULTURE_ARTICLES : []),
+  ...(typeof ART_ARTICLES !== 'undefined' ? ART_ARTICLES : []),
+  ...(typeof ANIMALS_ARTICLES !== 'undefined' ? ANIMALS_ARTICLES : [])
+];
+
+// ─── Extract primary subjects ────────────────────────────
+const PRIMARY_SUBJECTS = ['Technology', 'STEM', 'Health & Medicine', 'Culture', 'Art', 'Animals'];
+const ARTICLE_SUBJECTS = [
+  'random',
+  ...PRIMARY_SUBJECTS.filter(subject => ALL_ARTICLES.some(article => article.subject === subject))
+];
+
+// ─── State ───────────────────────────────────────────────
+let currentDifficulty = 'easy';
+let currentSubject    = 'random';
+let pinyinVisible     = true;
+let currentArticle    = null;
+let recentArticles    = [];
+const RECENT_ARTICLE_LIMIT = 5;
+
+// ─── DOM refs ────────────────────────────────────────────
+const mainContent  = document.getElementById('mainContent');
+const loadingState = document.getElementById('loadingState');
+const pinyinBtn    = document.getElementById('pinyinBtn');
+const refreshBtn   = document.getElementById('refreshBtn');
+const subjectSel   = document.getElementById('subjectSelect');
+const diffBtns     = document.querySelectorAll('.diff-btn');
+
+// ─── Populate subject dropdown ────────────────────────────
+function populateSubjects() {
+  subjectSel.innerHTML = '';
+
+  ARTICLE_SUBJECTS.forEach((subj, idx) => {
+    const opt = document.createElement('option');
+    opt.value = subj;
+    opt.textContent = subj === 'random' ? '🎲 Random Subject' : subj;
+    if (idx === 0) opt.selected = true;
+    subjectSel.appendChild(opt);
+  });
+}
+
+// ─── Render article ───────────────────────────────────────
+function renderArticle(article) {
+  currentArticle = article;
+  const diffLabel = { easy: 'HSK 1–3', medium: 'HSK 4–5', hard: 'HSK 6+' }[article.difficulty];
+  const charCount = article.content.length;
+
+  let html = `
+    <div class="article-meta">
+      <span class="meta-tag meta-subject">${article.subject}</span>
+      <span class="meta-tag meta-topic">${article.topic}</span>
+      <span class="meta-tag meta-${article.difficulty}">${diffLabel}</span>
+      <span class="meta-count">${charCount} characters</span>
+    </div>
+    <h1 class="article-title">${article.title}</h1>
+    <div class="article-body">
+  `;
+
+  // Split content into paragraphs, render each character
+  const paragraphs = article.content.split('\n').filter(p => p.trim());
+
+  paragraphs.forEach((para, pIdx) => {
+    html += `<p class="article-para">`;
+    // Detect Chinese chars vs punctuation/spaces
+    for (let i = 0; i < para.length; i++) {
+      const ch = para[i];
+      if (ch === ' ' || ch === '\u3000') {
+        html += `<span style="width:0.5em;display:inline-block"></span>`;
+        continue;
+      }
+      // Determine if it's a Chinese character
+      const isCJK = /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch);
+      if (isCJK) {
+        html += `<span class="char-group"><ruby><span class="zh">${ch}</span><rt>${getPinyin(article, pIdx, i, ch)}</rt></ruby></span>`;
+      } else {
+        // Punctuation or latin — render inline without ruby
+        html += `<span class="char-group"><ruby><span class="zh" style="font-family:var(--font-sans);font-size:1.4rem">${ch}</span><rt></rt></ruby></span>`;
+      }
+    }
+    html += `</p>`;
+  });
+
+  html += `</div>`;
+  mainContent.innerHTML = html;
+}
+
+function rememberArticle(article) {
+  recentArticles = recentArticles.filter(recent => recent !== article);
+  recentArticles.unshift(article);
+  recentArticles = recentArticles.slice(0, RECENT_ARTICLE_LIMIT);
+}
+
+// ─── Pinyin lookup ────────────────────────────────────────
+// Articles may have a flat pinyin array or null.
+// We do a best-effort character-index match.
+function getPinyin(article, paraIdx, charIdx, ch) {
+  if (!article.pinyin) return '';
+  // Simple approach: flatten all Chinese chars in order and match index
+  const allChinese = [...article.content].filter(c => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(c));
+  // Find which index this character is in the flattened list
+  let seen = 0;
+  let targetIdx = -1;
+  for (let p = 0; p < article.content.split('\n').length; p++) {
+    const para = article.content.split('\n')[p];
+    for (let c = 0; c < para.length; c++) {
+      if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(para[c])) {
+        if (p === paraIdx && c === charIdx) { targetIdx = seen; break; }
+        seen++;
+      }
+    }
+    if (targetIdx !== -1) break;
+  }
+  return targetIdx >= 0 && article.pinyin[targetIdx] ? article.pinyin[targetIdx] : '';
+}
+
+// ─── Get weighted random subject ──────────────────────────
+function getRandomArticleSubject() {
+  // Exclude 'random', select randomly from actual subjects
+  const actualSubjects = ARTICLE_SUBJECTS.filter(s => s !== 'random');
+  return actualSubjects[Math.floor(Math.random() * actualSubjects.length)];
+}
+
+// ─── Load article ─────────────────────────────────────────
+function loadArticle() {
+  mainContent.innerHTML = `<div class="loading-state"><div class="spinner"></div><div>Loading article…</div></div>`;
+
+  let subj = currentSubject;
+  let topic = null;
+
+  if (subj === 'random') {
+    subj = getRandomArticleSubject();
+  } else if (subj.includes('::')) {
+    [subj, topic] = subj.split('::');
+  }
+
+  // Small delay for visual feedback
+  setTimeout(() => {
+    if (ALL_ARTICLES.length === 0) {
+      mainContent.innerHTML = `<div class="loading-state"><div>No articles found.</div></div>`;
+      return;
+    }
+
+    let pool = ALL_ARTICLES.filter(a => a.difficulty === currentDifficulty && a.subject === subj);
+    if (topic) pool = pool.filter(a => a.topic === topic);
+
+    // Fallback: any subject with this difficulty
+    if (pool.length === 0) pool = ALL_ARTICLES.filter(a => a.difficulty === currentDifficulty);
+    // Ultimate fallback
+    if (pool.length === 0) pool = ALL_ARTICLES;
+
+    // Avoid articles shown within the past 5 refreshes when the pool allows it.
+    let filtered = pool.filter(a => !recentArticles.includes(a));
+    if (filtered.length === 0) filtered = pool;
+
+    const article = filtered[Math.floor(Math.random() * filtered.length)];
+    renderArticle(article);
+    rememberArticle(article);
+
+    // Spin refresh icon briefly
+    refreshBtn.style.transform = 'rotate(360deg)';
+    refreshBtn.style.transition = 'transform 0.4s ease';
+    setTimeout(() => { refreshBtn.style.transform = ''; refreshBtn.style.transition = ''; }, 400);
+  }, 150);
+}
+
+// ─── Pinyin toggle ────────────────────────────────────────
+function togglePinyin() {
+  pinyinVisible = !pinyinVisible;
+  document.body.classList.toggle('pinyin-on', pinyinVisible);
+  document.body.classList.toggle('pinyin-off', !pinyinVisible);
+  pinyinBtn.classList.toggle('active', pinyinVisible);
+  pinyinBtn.setAttribute('aria-pressed', pinyinVisible);
+}
+
+// ─── Event listeners ─────────────────────────────────────
+pinyinBtn.addEventListener('click', togglePinyin);
+refreshBtn.addEventListener('click', loadArticle);
+
+subjectSel.addEventListener('change', () => {
+  currentSubject = subjectSel.value;
+  loadArticle();
+});
+
+diffBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentDifficulty = btn.dataset.diff;
+    diffBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadArticle();
+  });
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.key === 'p' || e.key === 'P') togglePinyin();
+  if (e.key === 'r' || e.key === 'R') loadArticle();
+});
+
+// ─── Init ─────────────────────────────────────────────────
+populateSubjects();
+loadArticle();
+</script>
+</body>
+</html>
